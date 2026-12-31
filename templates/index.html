@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="LeakLens — 100% private local Bank & UPI Silent Leak Auditor." />
+  <title>LeakLens — Private Bank & UPI Silent Leak Auditor</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/static/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28">
+            <circle cx="16" cy="16" r="9" fill="none" stroke="#10b981" stroke-width="3" />
+            <line x1="22.8" y1="22.8" x2="31" y2="31" stroke="#10b981" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="16" cy="16" r="3.4" fill="#f43f5e" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">LeakLens</div>
+          <div class="brand-sub">Private Leak Auditor</div>
+        </div>
+      </div>
+
+      <div class="privacy-pill">
+        <span class="dot-live"></span>
+        <span>100% Local • No Bank Login</span>
+      </div>
+
+      <nav class="nav-list" id="desktop-nav">
+        <button class="nav-item active" data-tab="overview">
+          <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-tab="leaks">
+          <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+          <span>Silent Leaks</span>
+          <span class="nav-badge" id="nav-leak-count">0</span>
+        </button>
+        <button class="nav-item" data-tab="transactions">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+          <span>Transactions</span>
+        </button>
+        <button class="nav-item" data-tab="ai">
+          <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.38-1 1.72V7h3a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4h3V5.72A2 2 0 0 1 12 2zm-3 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-6 5h6v1.5H9V16z"/></svg>
+          <span>Ask AI (SQL)</span>
+        </button>
+        <button class="nav-item" data-tab="import">
+          <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+          <span>Import & Privacy</span>
+        </button>
+        <button class="nav-item" data-tab="powerbi">
+          <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg>
+          <span>Power BI & Setup</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-status" id="sidebar-ollama-status">
+          <span class="status-dot offline"></span>
+          <span>Ollama Offline (Local Mode)</span>
+        </div>
+        <div class="engine-status" id="sidebar-db-status">
+          <span class="status-dot online"></span>
+          <span>SQLite + Doc Store</span>
+        </div>
+        <button class="btn-ghost theme-btn" id="theme-toggle" title="Toggle theme">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label">Light Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="page-title">Audit Overview</h1>
+          <p class="page-subtitle" id="page-subtitle">Spot recurring subscriptions, hidden fees, duplicates, and silent spend creep.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn-secondary hide-sm" id="btn-top-import">+ Import Statement</button>
+          <a class="btn-primary hide-sm" href="/api/export/powerbi.zip" id="btn-top-export">⬇ Power BI Pack</a>
+          <button class="icon-btn show-sm" id="mobile-theme-toggle" aria-label="Toggle theme">☀️</button>
+        </div>
+      </header>
+
+      <!-- Empty State Banner -->
+      <section class="card hero-empty hidden" id="empty-state">
+        <div class="hero-content">
+          <div class="hero-badge">Privacy-First Local Auditor</div>
+          <h2>Drop a messy bank or UPI statement. Find every silent leak in seconds.</h2>
+          <p>
+            No bank logins, no cloud uploads. LeakLens cleans UPI narrations, strips card numbers & phone digits locally,
+            runs <strong>6 Pandas/NumPy forensic detectors</strong>, exposes a read-only <strong>SQL + Ollama copilot</strong>,
+            and exports a <strong>Power BI Star Schema</strong>.
+          </p>
+          <div class="hero-actions">
+            <button class="btn-primary btn-lg" id="btn-load-sample">✨ Try 6-Month Sample Data</button>
+            <button class="btn-secondary btn-lg" id="btn-hero-upload">📂 Upload My CSV / Excel</button>
+          </div>
+          <div class="hero-chips">
+            <span>HDFC • ICICI • SBI • Axis • Kotak</span>
+            <span>GPay • PhonePe • Paytm UPI</span>
+            <span>Credit Card XLSX</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <div id="dashboard-body">
+          <div class="kpi-grid">
+            <div class="kpi-card score-card">
+              <div class="score-ring-wrap">
+                <svg class="score-ring" viewBox="0 0 100 100" id="score-ring-svg">
+                  <circle class="ring-bg" cx="50" cy="50" r="42" />
+                  <circle class="ring-fg" cx="50" cy="50" r="42" id="score-ring-fg" />
+                </svg>
+                <div class="score-center">
+                  <div class="score-num" id="kpi-score">--</div>
+                  <div class="score-grade" id="kpi-grade">-</div>
+                </div>
+              </div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Silent Leak Score</div>
+                <div class="kpi-sub" id="kpi-date-range">No data loaded</div>
+              </div>
+            </div>
+
+            <div class="kpi-card accent-rose">
+              <div class="kpi-label">Est. Reclaimable / Year</div>
+              <div class="kpi-value" id="kpi-reclaimable">₹0</div>
+              <div class="kpi-sub" id="kpi-reclaimable-sub">0 active leaks flagged</div>
+            </div>
+
+            <div class="kpi-card accent-emerald">
+              <div class="kpi-label">Living Spend & Savings</div>
+              <div class="kpi-value" id="kpi-spend">₹0</div>
+              <div class="kpi-sub" id="kpi-savings-sub">Savings rate: 0%</div>
+            </div>
+
+            <div class="kpi-card accent-amber">
+              <div class="kpi-label">Subscriptions / Month</div>
+              <div class="kpi-value" id="kpi-subs">₹0</div>
+              <div class="kpi-sub" id="kpi-subs-sub">0 active recurring</div>
+            </div>
+
+            <div class="kpi-card accent-sky">
+              <div class="kpi-label">Bank Fees & Duplicates</div>
+              <div class="kpi-value" id="kpi-fees">₹0</div>
+              <div class="kpi-sub" id="kpi-weekend-sub">Weekend spend: 1.0×</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Monthly Cashflow Pulse</h3>
+                  <p class="card-desc">Income vs living spend vs SIP investments</p>
+                </div>
+                <div class="legend-inline">
+                  <span><i class="swatch emerald"></i>Income</span>
+                  <span><i class="swatch rose"></i>Spend</span>
+                  <span><i class="swatch sky"></i>Invested</span>
+                </div>
+              </div>
+              <div class="chart-box" id="chart-monthly"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Spending by Category</h3>
+                  <p class="card-desc">Excludes investments & self transfers</p>
+                </div>
+              </div>
+              <div class="chart-box donut-layout" id="chart-categories"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Silent Leak Impact Breakdown</h3>
+                  <p class="card-desc">Annualized drain by forensic detector</p>
+                </div>
+              </div>
+              <div class="chart-box" id="chart-leak-breakdown"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Day-of-Week Spend Pattern</h3>
+                  <p class="card-desc" id="dow-caption">Weekend surge highlighted in amber</p>
+                </div>
+              </div>
+              <div class="chart-box" id="chart-dow"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Top Urgent Leaks to Fix First</h3>
+                <p class="card-desc">Ranked by severity and annualized cash impact</p>
+              </div>
+              <button class="btn-secondary btn-sm" id="btn-view-all-leaks">View All Leaks →</button>
+            </div>
+            <div id="overview-top-leaks" class="leak-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SILENT LEAKS -->
+      <section class="tab-panel" id="tab-leaks">
+        <div class="toolbar card">
+          <div class="chip-group" id="leak-type-filters">
+            <button class="chip active" data-type="all">All</button>
+            <button class="chip" data-type="price_hike">Price Hikes</button>
+            <button class="chip" data-type="subscription">Subscriptions</button>
+            <button class="chip" data-type="duplicate">Duplicates</button>
+            <button class="chip" data-type="bank_fee">Bank Fees</button>
+            <button class="chip" data-type="micro_leak">Micro-Leaks</button>
+            <button class="chip" data-type="category_creep">Category Creep</button>
+            <button class="chip" data-type="anomaly">Anomalies</button>
+          </div>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="toggle-show-safe" />
+            <span>Show marked-safe</span>
+          </label>
+        </div>
+        <div id="leaks-container" class="leak-grid"></div>
+      </section>
+
+      <!-- TAB 3: TRANSACTIONS -->
+      <section class="tab-panel" id="tab-transactions">
+        <div class="card toolbar-grid">
+          <input type="search" id="txn-search" class="input" placeholder="Search merchant, narration, category..." />
+          <select id="txn-month" class="input"><option value="">All Months</option></select>
+          <select id="txn-category" class="input"><option value="">All Categories</option></select>
+          <select id="txn-direction" class="input">
+            <option value="">All Types</option>
+            <option value="debit">Debits Only</option>
+            <option value="credit">Credits Only</option>
+          </select>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="toggle-redact" checked />
+            <span>Privacy Mask</span>
+          </label>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-sort="txn_date" class="sortable">Date</th>
+                  <th data-sort="clean_merchant" class="sortable">Merchant & Narration</th>
+                  <th data-sort="category" class="sortable">Category</th>
+                  <th>Account</th>
+                  <th data-sort="amount" class="sortable num">Amount</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="txn-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <span id="txn-count-label">0 transactions</span>
+            <div class="pager-btns">
+              <button class="btn-secondary btn-sm" id="txn-prev">← Prev</button>
+              <span id="txn-page-label">1 / 1</span>
+              <button class="btn-secondary btn-sm" id="txn-next">Next →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ASK AI (NL -> SQL) -->
+      <section class="tab-panel" id="tab-ai">
+        <div class="card ai-header-card">
+          <div class="ai-top-row">
+            <div>
+              <h3>Ask Your Money — Local NL→SQL Copilot</h3>
+              <p class="card-desc">Only sanitized schema metadata ever reaches your local Ollama model. Raw card/UTR/UPI IDs never leave your device.</p>
+            </div>
+            <div class="ollama-pill" id="ai-engine-pill">Local Smart Planner</div>
+          </div>
+
+          <div class="chip-group suggestions" id="ai-suggestions">
+            <button class="chip" data-q="Where did my weekend spending jump by month?">Weekend surge by month</button>
+            <button class="chip" data-q="Total bank fees and penalties by type">Bank fees & penalties</button>
+            <button class="chip" data-q="Which subscriptions changed price or cost the most?">Subscriptions & price hikes</button>
+            <button class="chip" data-q="Top 10 merchants where I spend the most">Top 10 merchants</button>
+            <button class="chip" data-q="Frequent small coffee and micro-spends under 250">Micro-spends under 250</button>
+            <button class="chip" data-q="Show my monthly income, spending and investments">Monthly cashflow</button>
+            <button class="chip" data-q="Which day of week do I spend the most?">Day-of-week pattern</button>
+            <button class="chip" data-q="Show my largest individual expenses">Largest expenses</button>
+          </div>
+
+          <form id="ai-ask-form" class="ai-form">
+            <input type="text" id="ai-question-input" class="input input-lg" placeholder="Ask anything about your spending... e.g. 'Total food delivery spend per month'" required />
+            <button type="submit" class="btn-primary btn-lg" id="ai-ask-btn">Ask →</button>
+          </form>
+        </div>
+
+        <div class="card hidden" id="ai-result-card">
+          <div class="card-head">
+            <div>
+              <span class="badge sky" id="ai-result-engine">local_planner</span>
+              <p class="ai-answer" id="ai-result-answer"></p>
+            </div>
+          </div>
+          <div class="chart-box" id="ai-result-chart"></div>
+          <div class="table-wrap" id="ai-result-table"></div>
+
+          <details class="sql-inspector" open>
+            <summary>Inspect / Edit Read-Only SQL Query</summary>
+            <textarea id="ai-sql-editor" class="code-textarea" rows="4"></textarea>
+            <div class="row-end">
+              <span class="muted-sm">Strictly read-only SQLite (mode=ro) • raw_narration blocked</span>
+              <button type="button" class="btn-secondary btn-sm" id="btn-run-sql">▶ Run SQL</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Recent Query History</h3>
+            <span class="muted-sm" id="ai-history-store">Saved in Document Store</span>
+          </div>
+          <div id="ai-history-list" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: IMPORT & PRIVACY -->
+      <section class="tab-panel" id="tab-import">
+        <div class="grid-2">
+          <div class="card dropzone-card">
+            <div class="dropzone" id="upload-dropzone">
+              <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.txt" hidden />
+              <div class="drop-icon">📄</div>
+              <h3>Drop Bank / UPI / Card Statement</h3>
+              <p>Supports CSV, XLSX, and XLS. Bank preamble rows & Indian `₹ 1,25,000` formats are auto-cleaned.</p>
+              <button type="button" class="btn-primary" id="btn-browse-file">Browse Statement File</button>
+            </div>
+            <div class="sample-bar">
+              <span>Want to explore immediately?</span>
+              <button type="button" class="btn-secondary btn-sm" id="btn-load-sample-2">✨ Load 6-Month Sample Data</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Privacy Shield — What Gets Stripped</h3>
+            <p class="card-desc">Every raw narration is sanitized on import before analytics, AI queries, or Power BI exports.</p>
+            <ul class="shield-list">
+              <li>✅ <strong>UPI Handles (VPAs)</strong> → <code>[VPA_REDACTED]</code></li>
+              <li>✅ <strong>Card Digits</strong> → <code>[CARD_REDACTED]</code></li>
+              <li>✅ <strong>Phone Numbers</strong> → <code>[PHONE_REDACTED]</code></li>
+              <li>✅ <strong>UTR / Ref IDs & Long Account #s</strong> → <code>[ID_REDACTED]</code></li>
+              <li>✅ <strong>Zero Cloud Sync</strong> — SQLite stays in local <code>data/leaklens.db</code></li>
+            </ul>
+            <div id="redaction-preview-box" class="redact-box hidden"></div>
+          </div>
+        </div>
+
+        <!-- Column Mapping Preview Modal/Card -->
+        <div class="card hidden" id="mapping-card">
+          <div class="card-head">
+            <div>
+              <h3>Verify Auto-Detected Columns — <span id="map-filename"></span></h3>
+              <p class="card-desc" id="map-stats"></p>
+            </div>
+            <button type="button" class="btn-ghost" id="btn-cancel-map">Cancel</button>
+          </div>
+
+          <div class="map-grid">
+            <label>Account Label
+              <input type="text" id="map-account" class="input" value="Primary Account" />
+            </label>
+            <label>Column Layout
+              <select id="map-mode" class="input">
+                <option value="split">Separate Debit & Credit Columns</option>
+                <option value="single">Single Amount Column (+ optional Dr/Cr)</option>
+              </select>
+            </label>
+            <label>Date Column
+              <select id="map-date" class="input"></select>
+            </label>
+            <label>Narration / Description
+              <select id="map-desc" class="input"></select>
+            </label>
+            <label class="split-only">Debit / Withdrawal Col
+              <select id="map-debit" class="input"></select>
+            </label>
+            <label class="split-only">Credit / Deposit Col
+              <select id="map-credit" class="input"></select>
+            </label>
+            <label class="single-only hidden">Amount Column
+              <select id="map-amount" class="input"></select>
+            </label>
+            <label class="single-only hidden">Dr/Cr Indicator (optional)
+              <select id="map-drcr" class="input"></select>
+            </label>
+            <label>Balance Column (optional)
+              <select id="map-balance" class="input"></select>
+            </label>
+          </div>
+
+          <label class="toggle-wrap single-only hidden" style="margin-top:8px;">
+            <input type="checkbox" id="map-cc-pos-debit" />
+            <span>Positive amounts represent purchases/debits (typical for credit-card CSVs)</span>
+          </label>
+
+          <div class="table-wrap" style="margin-top:14px;" id="map-preview-table"></div>
+
+          <div class="row-end" style="margin-top:16px;">
+            <button type="button" class="btn-primary btn-lg" id="btn-commit-import">✓ Import & Run Leak Audit</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Import History</h3>
+          <div class="table-wrap" id="import-history-wrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: POWER BI & SETTINGS -->
+      <section class="tab-panel" id="tab-powerbi">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Power BI Star-Schema Export Pack</h3>
+              <p class="card-desc">100% PII-sanitized Fact & Dimension tables, styled Excel workbook, raw CSVs, and ready-to-paste DAX measures.</p>
+            </div>
+            <div class="btn-row">
+              <a class="btn-primary" href="/api/export/powerbi.zip">⬇ Download Full .ZIP Pack</a>
+              <a class="btn-secondary" href="/api/export/powerbi.xlsx">Excel Star Schema</a>
+              <a class="btn-secondary" href="/api/export/transactions.csv">Sanitized CSV</a>
+            </div>
+          </div>
+          <div id="pbi-tables-grid" class="schema-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>DAX Measures (Copy into Power BI Desktop)</h3>
+              <p class="card-desc">Includes Savings Rate %, Weekend Spend Multiplier, MoM Spend Growth %, Fee Drain Ratio %, and Annualized Leak Impact.</p>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" id="btn-copy-dax">Copy DAX</button>
+          </div>
+          <pre class="code-block" id="pbi-dax-block">Loading DAX measures...</pre>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>App Settings & Local AI (Ollama)</h3>
+            <div class="form-stack">
+              <label>Display Currency
+                <select id="setting-currency" class="input">
+                  <option value="INR">₹ INR — Indian Rupee</option>
+                  <option value="USD">$ USD — US Dollar</option>
+                  <option value="EUR">€ EUR — Euro</option>
+                  <option value="GBP">£ GBP — British Pound</option>
+                </select>
+              </label>
+              <label>Local Ollama Host
+                <input type="text" id="setting-ollama-host" class="input" placeholder="http://localhost:11434" />
+              </label>
+              <label>Ollama Model
+                <select id="setting-ollama-model" class="input"></select>
+              </label>
+              <div class="btn-row">
+                <button type="button" class="btn-primary" id="btn-save-settings">Save Settings</button>
+                <button type="button" class="btn-secondary" id="btn-test-ollama">Test Ollama</button>
+              </div>
+              <p class="muted-sm" id="ollama-hint"></p>
+            </div>
+
+            <div class="divider"></div>
+            <h4>Database Connections</h4>
+            <p class="muted-sm" id="db-status-detail"></p>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Custom Merchant Rules</h3>
+                <p class="card-desc">Persisted in MongoDB (or local JSON fallback). Applied automatically on every import.</p>
+              </div>
+            </div>
+            <form id="rule-add-form" class="rule-form">
+              <input type="text" id="rule-pattern" class="input" placeholder="Keyword (e.g. chai point)" required />
+              <select id="rule-category" class="input"></select>
+              <button type="submit" class="btn-secondary">Add Rule</button>
+            </form>
+            <div id="rules-list" class="rules-list"></div>
+
+            <div class="divider"></div>
+            <div class="danger-zone">
+              <div>
+                <strong>Reset All Local Data</strong>
+                <div class="muted-sm">Deletes all imported transactions, rules, and query history.</div>
+              </div>
+              <button type="button" class="btn-danger" id="btn-reset-all">Reset Data</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Nav (Mobile PWA) -->
+    <nav class="mobile-nav" id="mobile-nav">
+      <button class="mnav-item active" data-tab="overview">
+        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="mnav-item" data-tab="leaks">
+        <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+        <span>Leaks</span>
+      </button>
+      <button class="mnav-item" data-tab="transactions">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+        <span>Ledger</span>
+      </button>
+      <button class="mnav-item" data-tab="ai">
+        <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.38-1 1.72V7h3a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4h3V5.72A2 2 0 0 1 12 2z"/></svg>
+        <span>Ask AI</span>
+      </button>
+      <button class="mnav-item" data-tab="import">
+        <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+        <span>Import</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Edit Transaction / Save Rule Modal -->
+  <div class="modal-backdrop hidden" id="edit-modal">
+    <div class="modal">
+      <div class="card-head">
+        <h3>Edit Transaction & Merchant Rule</h3>
+        <button type="button" class="btn-ghost" id="btn-close-modal">✕</button>
+      </div>
+      <div class="form-stack">
+        <div class="muted-sm" id="modal-narration"></div>
+        <label>Clean Merchant Name
+          <input type="text" id="modal-merchant" class="input" />
+        </label>
+        <label>Category
+          <select id="modal-category" class="input"></select>
+        </label>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="modal-save-rule" checked />
+          <span>Save permanent rule so matching transactions auto-tag</span>
+        </label>
+        <div class="btn-row" style="justify-content:space-between; margin-top:6px;">
+          <button type="button" class="btn-secondary" id="btn-modal-ai-guess">✨ Guess with Ollama</button>
+          <div class="btn-row">
+            <button type="button" class="btn-ghost" id="btn-modal-cancel">Cancel</button>
+            <button type="button" class="btn-primary" id="btn-modal-save">Save Change</button>
+          </div>
+        </div>
+        <p class="muted-sm" id="modal-ai-hint"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Tooltip & Toast -->
+  <div class="chart-tooltip hidden" id="chart-tooltip"></div>
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+// ============================================================
+// LeakLens - Power BI DAX Measures Pack
+// Import LeakLens_PowerBI_StarSchema_*.xlsx into Power BI Desktop,
+// create a New Table named "_Measures", and paste these measures.
+// ============================================================
+
+Total Living Spend =
+CALCULATE(
+    SUM(Transactions_Fact[Amount]),
+    Transactions_Fact[IsLivingSpend] = 1
+)
+
+Total Income =
+CALCULATE(
+    SUM(Transactions_Fact[Amount]),
+    Transactions_Fact[Direction] = "credit",
+    Transactions_Fact[Category] = "Income / Salary"
+)
+
+Total Invested =
+CALCULATE(
+    SUM(Transactions_Fact[Amount]),
+    Transactions_Fact[Category] = "Investments / SIP"
+)
+
+Net Cashflow =
+[Total Income] - [Total Living Spend] - [Total Invested]
+
+Savings Rate % =
+DIVIDE([Total Income] - [Total Living Spend], [Total Income], 0)
+
+Total Bank Fees =
+CALCULATE(
+    SUM(Transactions_Fact[Amount]),
+    Transactions_Fact[Category] = "Bank Fees & Charges"
+)
+
+Fee Drain Ratio % =
+DIVIDE([Total Bank Fees], [Total Living Spend], 0)
+
+Weekend Spend =
+CALCULATE(
+    [Total Living Spend],
+    Date_Dim[IsWeekend] = 1
+)
+
+Weekday Spend =
+CALCULATE(
+    [Total Living Spend],
+    Date_Dim[IsWeekend] = 0
+)
+
+Weekend Avg Daily Spend =
+DIVIDE(
+    [Weekend Spend],
+    CALCULATE(DISTINCTCOUNT(Date_Dim[Date]), Date_Dim[IsWeekend] = 1),
+    0
+)
+
+Weekday Avg Daily Spend =
+DIVIDE(
+    [Weekday Spend],
+    CALCULATE(DISTINCTCOUNT(Date_Dim[Date]), Date_Dim[IsWeekend] = 0),
+    0
+)
+
+Weekend Spend Multiplier =
+DIVIDE([Weekend Avg Daily Spend], [Weekday Avg Daily Spend], 1)
+
+MoM Spend Growth % =
+VAR CurrentMonth = [Total Living Spend]
+VAR PrevMonth =
+    CALCULATE(
+        [Total Living Spend],
+        DATEADD(Date_Dim[Date], -1, MONTH)
+    )
+RETURN
+    DIVIDE(CurrentMonth - PrevMonth, PrevMonth, 0)
+
+Annualized Leak Impact =
+CALCULATE(
+    SUM(Leak_Findings[AnnualImpact]),
+    Leak_Findings[Status] = "ACTIVE",
+    Leak_Findings[LeakType] IN {"price_hike", "duplicate", "bank_fee", "micro_leak", "category_creep"}
+)
+
+Active Leak Count =
+CALCULATE(
+    COUNTROWS(Leak_Findings),
+    Leak_Findings[Status] = "ACTIVE"
+)

@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.env
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.DS_Store
+.venv/
+venv/
+dist/
+build/
+
+# Demo video & video generation assets (keep local only)
+leaklens_demo.mp4
+*.mp4
+video_assets/
+scripts/build_demo_video.py
+scripts/generate_video_slides.py
+
